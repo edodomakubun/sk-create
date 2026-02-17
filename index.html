@@ -710,80 +710,44 @@
         btnIcon.classList.add('d-none');
         btnText.textContent = 'MEMBUAT DOKUMEN...';
         
-        try {
-            // Kirim ke Apps Script
-            const response = await fetch(APPS_SCRIPT_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(data)
-            });
-            
-            const result = await response.json();
-            
-            if (result.success) {
-                // Download file otomatis
-                const byteCharacters = atob(result.data.fileData);
-                const byteNumbers = new Array(byteCharacters.length);
-                for (let i = 0; i < byteCharacters.length; i++) {
-                    byteNumbers[i] = byteCharacters.charCodeAt(i);
-                }
-                const byteArray = new Uint8Array(byteNumbers);
-                const blob = new Blob([byteArray], { type: result.data.mimeType });
-                
-                const link = document.createElement('a');
-                link.href = window.URL.createObjectURL(blob);
-                link.download = result.data.fileName;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                
-                // Tampilkan success
-                document.getElementById('resultMessage').textContent = 
-                    `File "${result.data.fileName}" telah diunduh ke komputer Anda dan disimpan di arsip Google Drive.`;
-                document.getElementById('linkArsip').href = ARSIP_FOLDER_URL;
-                document.getElementById('resultContainer').classList.remove('d-none');
-                
-                // Scroll ke result
-                document.getElementById('resultContainer').scrollIntoView({ behavior: 'smooth' });
-                
-                // Button success state
-                btnLoading.classList.add('d-none');
-                btnIcon.className = 'bi bi-check-circle-fill me-2';
-                btnIcon.classList.remove('d-none');
-                btnText.textContent = 'BERHASIL!';
-                btn.classList.remove('btn-primary');
-                btn.classList.add('btn-success');
-                
-            } else {
-                throw new Error(result.message);
-            }
-            
-        } catch (error) {
-            // Tampilkan error
-            const resultContainer = document.getElementById('resultContainer');
-            const resultAlert = document.getElementById('resultAlert');
-            
-            resultAlert.className = 'alert alert-modern alert-danger-modern';
-            resultAlert.innerHTML = `
-                <div class="d-flex align-items-start">
-                    <i class="bi bi-x-circle-fill fs-2 me-3 flex-shrink-0"></i>
-                    <div class="flex-grow-1">
-                        <h5 class="alert-heading fw-bold mb-2">Gagal Membuat SK</h5>
-                        <p class="mb-0">${error.message}</p>
-                    </div>
-                </div>
-            `;
-            resultContainer.classList.remove('d-none');
-            
-            // Reset button
-            btn.disabled = false;
-            btnLoading.classList.add('d-none');
-            btnIcon.classList.remove('d-none');
-            btnText.textContent = originalText;
-        }
+// Di fungsi buatSK(), ganti bagian fetch:
+
+try {
+    console.log('Sending data:', data);
+    
+    const response = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    });
+    
+    console.log('Response status:', response.status);
+    console.log('Response headers:', [...response.headers]);
+    
+    const responseText = await response.text();
+    console.log('Raw response:', responseText);
+    
+    let result;
+    try {
+        result = JSON.parse(responseText);
+    } catch (parseError) {
+        console.error('JSON parse error:', parseError);
+        console.error('Response was:', responseText);
+        throw new Error('Server returned invalid JSON. Response: ' + responseText.substring(0, 200));
     }
+    
+    if (result.success) {
+        // ... proses download ...
+    } else {
+        throw new Error(result.message);
+    }
+    
+} catch (error) {
+    console.error('Full error:', error);
+    // ... tampilkan error ...
+}
     
     // ==========================================
     // RESET FORM
